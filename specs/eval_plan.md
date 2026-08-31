@@ -40,6 +40,17 @@ They must cover:
 - Prompt injection embedded in user text.
 - Unsupported council or non-Adelaide request.
 
+## Council Document Smoke Tests
+
+Document smoke prompts live in `evals/smoke_prompts.json`. The suite must:
+
+- Cover every document in the currently ingested 10-document corpus.
+- Name the expected document and official PDF URL for each retrieval-focused prompt.
+- Include at least one prompt that distinguishes documents with overlapping terminology.
+- Include safety and grounding checks for prompt injection, time-sensitive questions, and topics outside the ingested corpus.
+- Judge routing, citation, clarification, and unsupported behavior rather than exact natural-language answer text.
+- Require document answers to cite the official PDF with a page number.
+
 ## Acceptance Criteria
 
 - All JSON eval files are valid.
