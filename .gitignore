@@ -6,7 +6,6 @@ __pycache__/
 *.py[cod]
 .env
 *.egg-info/
-data/raw/pdf/
-data/extracted/json/
-data/indexes/
-document_manifest.json
+# Keep runtime retrieval logs local, but version the current smoke-test corpus.
+data/indexes/*
+!data/indexes/vector_db.json
