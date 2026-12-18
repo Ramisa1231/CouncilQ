@@ -13,6 +13,7 @@
 - FR9: The assistant shall support offline document ingestion for allowlisted City of Adelaide PDF documents.
 - FR10: The assistant shall preserve document title, source URL, directory URL, local source file, page number, and content hash metadata for ingested PDF pages.
 - FR11: The assistant shall cite retrieved PDF pages with document title, page number, and official source URL when answering from ingested documents.
+- FR12: Document retrieval shall use only the vector index associated with the selected extracted-document directory.
 
 ## Non-Functional Requirements
 
