@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from .document_ingestion import load_extracted_pages
+from .document_ingestion import TEXT_DIRECTORY, load_extracted_pages
 from .retrieval import hybrid_search
 
 
@@ -92,7 +92,15 @@ def search_extracted_documents(
 ) -> dict[str, Any]:
     """Search locally indexed City of Adelaide documents, preferring vector_db.json when present."""
     directory = directory or DOCUMENT_TEXT_DIRECTORY
-    hybrid_matches = hybrid_search(question, text_directory=directory, limit=limit)
+    if directory.resolve() == TEXT_DIRECTORY.resolve():
+        hybrid_matches = hybrid_search(question, text_directory=directory, limit=limit)
+    else:
+        hybrid_matches = hybrid_search(
+            question,
+            vector_db_path=directory / "vector_db.json",
+            text_directory=directory,
+            limit=limit,
+        )
     if hybrid_matches:
         return _document_result_from_hybrid_matches(hybrid_matches)
 

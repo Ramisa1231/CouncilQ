@@ -55,6 +55,7 @@ def test_ask_endpoint_emits_retrieval_telemetry(monkeypatch):
 
 
 def test_ask_endpoint_can_return_document_page_sources(monkeypatch):
+    monkeypatch.setattr("app.rag.hybrid_search", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(
         "app.rag.load_extracted_pages",
         lambda _directory: [
