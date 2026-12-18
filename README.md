@@ -1,8 +1,12 @@
 # CouncilQ
 
-CouncilQ is a single advanced RAG assistant for City of Adelaide service questions.
+CouncilQ is a read-only Python prototype for finding City of Adelaide service information and policy documents. It implements the retrieval stage of a retrieval-augmented generation (RAG) system.
 
-It uses one retrieval pipeline rather than a multi-skill agent:
+For common waste-service questions, CouncilQ returns prewritten guidance and official links. For policy questions, it searches locally indexed PDFs and returns document titles, page numbers and links. The API also includes matching passages in `sources[].snippet` when available.
+
+**Development is paused.** The current version does not generate policy explanations with an LLM. An `answered` status means the system found a source or a prepared response. It does not establish that the source answers the question.
+
+## How retrieval works
 
 ```text
 user question
@@ -12,12 +16,12 @@ user question
 -> dense vector search when vector_db.json is available
 -> lexical search over vector records or extracted pages
 -> RRF fusion, reranking, and extractive context compression
--> grounded response with citations
+-> citation checks and formatted source list
 ```
 
 Retrieval events are also logged to `data/indexes/retrieval_logs.jsonl` for debugging and benchmark triage.
 
-## Current Status
+## Implemented features
 
 CouncilQ currently contains:
 
@@ -30,7 +34,14 @@ CouncilQ currently contains:
 - Retrieval and answer eval scripts.
 - Deterministic pytest coverage for policy, retrieval, API, workflow, ingestion, and vector DB behavior.
 
-The current implementation is read-only. It does not submit forms, log in to council systems, or take account actions.
+## Known limitations and next steps
+
+- **Answer generation.** Use retrieved passages to draft answers and check each claim against its cited page. Current checks cover source domains and PDF page references.
+- **Relevance.** Weak matches can produce unrelated citations. For example, a question about the Privacy Policy returned an asset acquisition guideline when the privacy document was absent. Add a relevance threshold and return `unsupported` when evidence is insufficient.
+- **Clarification.** Masking a street address can cause the assistant to ask for it again. Preserve whether an address was supplied without retaining the address itself.
+- **Evaluation.** The five retrieval benchmark cases cover waste services. The separate PDF smoke prompts need broader automated checks. The API test for document page sources can fail when local PDFs are present because real results can override the test fixture.
+
+CouncilQ does not submit forms, log in to council systems or take account actions.
 
 ## Architecture
 
@@ -50,7 +61,7 @@ flowchart LR
   V --> F["RRF fusion"]
   L --> F
   F --> K["rerank + compress context"]
-  S --> G["grounding validation"]
+  S --> G["citation checks"]
   K --> G
   G -->|answered| RA["respond_answered"]
   G -->|clarification_required| RC["respond_clarification_required"]
@@ -85,7 +96,7 @@ ADK discovers CouncilQ through:
 CouncilQ/agent.py
 ```
 
-Create a local `.env` file before chatting with the agent:
+For Google provider configuration, create a local `.env` file. The standalone retrieval API and deterministic evaluations run without an LLM key.
 
 ```powershell
 copy .env.example .env
@@ -125,7 +136,7 @@ The harness reads `evals/answer_cases.json` and checks statuses, policy decision
 
 ## Retrieval Benchmarks
 
-Run the retrieval benchmark against `evals/retrieval_cases.json`:
+Run the waste-service retrieval benchmark against `evals/retrieval_cases.json`:
 
 ```powershell
 python -m scripts.eval_retrieval
@@ -150,7 +161,7 @@ python -m scripts.eval_retrieval --min-recall-default 0.5
 Download and extract official City of Adelaide PDF documents:
 
 ```powershell
-python scripts\download_documents.py --max-documents 10
+python -m scripts.download_documents --max-documents 10
 ```
 
 Use `--max-documents 0` after testing if you want to process all discovered PDFs. Extracted artifacts are written under:
@@ -164,7 +175,7 @@ data/indexes/
 Build the local vector database after documents have been extracted:
 
 ```powershell
-python scripts\build_vector_db.py
+python -m scripts.build_vector_db
 ```
 
 This writes `data/indexes/vector_db.json`. The index follows the Hugging Face advanced RAG pattern: recursive character chunks with overlap, `thenlper/gte-small` sentence embeddings, normalized vectors, cosine similarity, and metadata-preserving top-k retrieval. At runtime CouncilQ expands the query deterministically, fuses dense vector candidates with lexical matches using Reciprocal Rank Fusion (RRF), reranks the fused candidates, compresses snippets for context, then falls back to extracted-page lexical matching when no vector index is available.
@@ -200,7 +211,7 @@ The document-corpus smoke suite is in `evals/smoke_prompts.json`. It contains on
 targeted retrieval prompt for each of the first 10 alphabetically discovered council
 PDFs, plus cross-document, clarification, unsupported-scope, and prompt-injection
 checks. Run individual prompts through the API or ADK runner and assess the listed
-checks; do not assert exact LLM wording in pytest.
+checks; check whether the cited pages actually support the request.
 
 Quick examples:
 
